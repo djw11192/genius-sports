@@ -1,0 +1,14 @@
+[
+  {"event_type": "DUNK",       "team": "HOME",    "clip_ts": 8.0,  "notes": "Opening dunk by home team"},
+  {"event_type": "MADE_THREE", "team": "AWAY",    "clip_ts": 18.0, "notes": "Away team corner three"},
+  {"event_type": "MADE_TWO",   "team": "HOME",    "clip_ts": 27.0, "notes": "Mid-range jumper"},
+  {"event_type": "DUNK",       "team": "AWAY",    "clip_ts": 36.0, "notes": "Fast-break dunk"},
+  {"event_type": "MADE_THREE", "team": "HOME",    "clip_ts": 48.0, "notes": "Home team logo three"},
+  {"event_type": "FREE_THROW", "team": "HOME",    "clip_ts": 57.0, "notes": "And-one free throw"},
+  {"event_type": "TURNOVER",   "team": "AWAY",    "clip_ts": 63.0, "notes": "Live-ball turnover"},
+  {"event_type": "MADE_TWO",   "team": "HOME",    "clip_ts": 72.0, "notes": "Post move"},
+  {"event_type": "MADE_THREE", "team": "AWAY",    "clip_ts": 84.0, "notes": "Step-back three"},
+  {"event_type": "DUNK",       "team": "HOME",    "clip_ts": 96.0, "notes": "Oop off the glass"},
+  {"event_type": "FOUL",       "team": "AWAY",    "clip_ts": 105.0,"notes": "Reach-in foul"},
+  {"event_type": "MADE_THREE", "team": "HOME",    "clip_ts": 114.0,"notes": "Buzzer beater three"}
+]

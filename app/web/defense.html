@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CourtVision — Defensive Breakdown Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css?v=tele1" />
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-icon">🛡️</span>
+    <div>
+      <div class="logo-text">CourtVision — Defensive Breakdowns</div>
+      <div class="logo-sub">Tracking → real court coordinates → attributed defensive errors (3x3)</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div style="font-size:11px;color:var(--text-dim);text-align:right;">
+      Tracking source: <span style="color:var(--text-muted)">TrackID3x3 GT</span><br>
+      Analytics: <span style="color:var(--accent2)">this pipeline</span>
+    </div>
+  </div>
+</header>
+
+<div class="def-grid">
+  <!-- LEFT: tactical telestration (hero) + source footage reference -->
+  <div class="def-left">
+    <div class="def-court-wrap">
+      <div class="court-stage">
+        <canvas id="courtCanvas"></canvas>
+        <div class="court-brand"><span class="court-brand-dot"></span>CourtVision · Defensive Tracking</div>
+        <div class="court-clock" id="courtClock">0.0s</div>
+        <div id="teleBar" class="tele-bar">
+          <div class="tele-accent"></div>
+          <div class="tele-body">
+            <div class="tele-kicker" id="teleKicker">Defensive Breakdown</div>
+            <div class="tele-headline" id="teleType">—</div>
+            <div class="tele-sub"><span id="teleBlame"></span> <span id="teleDetail"></span></div>
+          </div>
+          <div class="tele-meta">
+            <div class="tele-poss" id="telePoss"></div>
+            <div class="tele-conf">
+              <span class="tele-conf-label">CONF</span>
+              <div class="tele-conf-bar"><i id="teleConfFill"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="def-cap">Real-coordinate tactical telestration · matchup tethers · inferred on-ball handler (amber)</div>
+    </div>
+    <div class="def-video-wrap">
+      <video id="defVideo" src="/api/defense/video?v=h264-2" controls loop playsinline muted
+             preload="auto"></video>
+      <div class="def-cap">Source footage (static 3x3 cam) — TrackID3x3 · click a breakdown to seek</div>
+    </div>
+  </div>
+
+  <!-- RIGHT: breakdown feed -->
+  <div class="def-right">
+    <div class="def-panel-head">
+      Defensive Breakdowns <span class="badge" id="defCount">0</span>
+    </div>
+    <div class="def-legend">
+      <span><i class="dot off"></i> Offense</span>
+      <span><i class="dot def"></i> Defense</span>
+      <span><i class="ball-ring"></i> on-ball (inferred)</span>
+      <span><i class="ring"></i> flagged</span>
+    </div>
+    <div id="breakdownFeed" class="breakdown-feed"></div>
+    <div class="def-foot">
+      <span id="defCand"></span><br>
+      ⚠ No ball in the source data — the <b>on-ball handler is inferred</b> from coverage (the
+      tightest-guarded attacker). One <b>top breakdown per possession</b> is surfaced; well-defended
+      and contained possessions show none.
+    </div>
+  </div>
+</div>
+
+<script src="/static/defense.js?v=tele1"></script>
+</body>
+</html>

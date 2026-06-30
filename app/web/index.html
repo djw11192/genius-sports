@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CourtVision — Real-Time Basketball AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-icon">🏀</span>
+    <div>
+      <div class="logo-text">CourtVision</div>
+      <div class="logo-sub">Real-Time Multimodal Sports AI</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-pill" id="statusPill">
+      <div class="status-dot"></div>
+      <span id="statusText">Connecting…</span>
+    </div>
+    <div style="font-size:11px;color:var(--text-dim);">
+      Speed: <span id="replaySpeed" style="color:var(--text);font-weight:600;">—</span>x
+    </div>
+  </div>
+</header>
+
+<div class="degraded-banner" id="degradedBanner">
+  ⚠ Running in degraded mode — some signals unavailable or using mock data.
+  Set <code>ANTHROPIC_API_KEY</code> in <code>.env</code> for live Claude inference.
+</div>
+
+<div class="main-grid">
+  <!-- LEFT COLUMN: Scoreboard + Signal Timeline + Metrics -->
+  <div class="left-col">
+
+    <!-- Scoreboard -->
+    <div class="scoreboard">
+      <div class="score-team">
+        <div class="score-team-name">Home</div>
+        <div class="score-value" id="scoreHome">—</div>
+      </div>
+      <div class="score-sep">·</div>
+      <div class="score-meta">
+        <div class="score-clock" id="scoreClock">—:——</div>
+        <div class="score-quarter" id="scoreQuarter">—</div>
+      </div>
+      <div class="score-sep">·</div>
+      <div class="score-team">
+        <div class="score-team-name">Away</div>
+        <div class="score-value" id="scoreAway">—</div>
+      </div>
+    </div>
+
+    <!-- Video Player (master clock — visuals stream as playback crosses each timestamp) -->
+    <div class="video-section" id="videoSection">
+      <video id="clipVideo" src="/api/clip/video" controls loop playsinline
+             onerror="document.getElementById('videoSection').style.display='none'">
+      </video>
+      <canvas id="trackCanvas" class="track-canvas"></canvas>
+      <div class="start-overlay" id="startOverlay">
+        <div class="start-btn">▶</div>
+        <div class="start-label">Click to start — video drives the live signals</div>
+      </div>
+    </div>
+
+    <!-- Signal Timeline -->
+    <div class="timeline-area" id="timelineArea">
+      <div class="timeline-header">
+        <span class="timeline-title">Live Signal Feed</span>
+        <span style="font-size:11px;color:var(--text-dim);">CV tracking + multimodal fusion</span>
+      </div>
+
+      <!-- Player Tracking Lane (CV perception) -->
+      <div class="signal-lane" id="trackLane" style="display:none;">
+        <div class="lane-header">
+          <span class="lane-title">🎯 Player Tracking (YOLO + ByteTrack)</span>
+          <span class="lane-status" id="trackStatus">—</span>
+        </div>
+        <div class="lane-body" style="display:flex; gap:12px; align-items:center;">
+          <canvas id="miniCanvas" class="mini-canvas" width="160" height="100"></canvas>
+          <div class="track-metrics" id="trackMetrics">
+            <div><span class="tm-val" id="tmPlayers">0</span><span class="tm-lbl">on court</span></div>
+            <div><span class="tm-val" id="tmPossession">—</span><span class="tm-lbl">ball</span></div>
+            <div><span class="tm-val" id="tmSpeed">0</span><span class="tm-lbl">top px/s</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audio Energy Lane -->
+      <div class="signal-lane">
+        <div class="lane-header">
+          <span class="lane-title">🔊 Audio Energy (crowd noise)</span>
+          <span class="lane-status" id="audioStatus">—</span>
+        </div>
+        <div class="lane-body">
+          <div class="bar-chart" id="audioBarChart"></div>
+        </div>
+      </div>
+
+      <!-- Vision Lane -->
+      <div class="signal-lane">
+        <div class="lane-header">
+          <span class="lane-title">👁 Vision (scoreboard + action)</span>
+          <span class="lane-status" id="visionStatus">—</span>
+        </div>
+        <div class="lane-body">
+          <div class="vision-reads" id="visionReads">
+            <span style="color:var(--text-dim);font-size:11px;">Awaiting frames…</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="noMediaOverlay" class="signal-lane" style="display:none;position:relative;min-height:200px;">
+        <div class="no-media-overlay">
+          <span>📭 No media prepared yet</span>
+          <div>Run these commands in your terminal, then refresh:</div>
+          <pre>make fetch
+make run</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metrics bar -->
+    <div class="metrics-bar">
+      <div class="metric-cell">
+        <div class="metric-val" id="mEvents">0</div>
+        <div class="metric-lbl">Events</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-val" id="mSpikes">0</div>
+        <div class="metric-lbl">Audio Spikes</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-val" id="mLatP50" style="font-size:16px;">0ms</div>
+        <div class="metric-lbl">p50 Latency</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-val" id="mLatP95" style="font-size:16px;">0ms</div>
+        <div class="metric-lbl">p95 Latency</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN: Tabs → Events / Review / Insights -->
+  <div class="right-col">
+    <div class="panel-tabs">
+      <button class="tab-btn active" data-tab="events" onclick="switchTab('events', this)">
+        Events<span class="badge" id="evtBadge" style="display:none">0</span>
+      </button>
+      <button class="tab-btn" data-tab="review" onclick="switchTab('review', this)">
+        Review<span class="badge" id="reviewBadge" style="display:none">0</span>
+      </button>
+      <button class="tab-btn" data-tab="insights" onclick="switchTab('insights', this)">
+        Insights
+      </button>
+      <button class="tab-btn" data-tab="metrics" onclick="switchTab('metrics', this)">
+        Metrics
+      </button>
+    </div>
+
+    <div class="panel-content">
+
+      <!-- EVENTS tab -->
+      <div class="panel-section active" id="tab-events">
+        <div class="empty-state" id="eventsEmpty">No events detected yet.<br>Pipeline will auto-start when media is ready.</div>
+      </div>
+
+      <!-- REVIEW tab -->
+      <div class="panel-section" id="tab-review">
+        <div style="font-size:11px;color:var(--text-dim);padding:4px 0 8px;">
+          Low-confidence events await human confirmation.
+          Conf threshold: <span id="confThresholds" style="color:var(--text-muted);">—</span>
+        </div>
+        <div class="empty-state" id="reviewEmpty">No events in review queue.</div>
+      </div>
+
+      <!-- INSIGHTS tab -->
+      <div class="panel-section" id="tab-insights">
+        <div class="empty-state" id="insightsEmpty">Insights will stream as events are detected.</div>
+      </div>
+
+      <!-- METRICS tab -->
+      <div class="panel-section" id="tab-metrics">
+        <div class="signal-lane">
+          <div class="lane-header"><span class="lane-title">Pipeline Health</span></div>
+          <div class="lane-body" id="metricsDetail" style="font-size:12px;font-family:var(--mono);color:var(--text-muted);line-height:1.8;"></div>
+        </div>
+        <div class="signal-lane">
+          <div class="lane-header"><span class="lane-title">Architecture Note</span></div>
+          <div class="lane-body" style="font-size:11px;color:var(--text-dim);line-height:1.7;">
+            Signals flow through an async pub/sub <strong style="color:var(--text-muted);">event bus</strong>
+            (topics: <code>raw.frames</code>, <code>raw.audio</code>, <code>signal.*</code>,
+            <code>events.fused</code>, <code>insights</code>) — a drop-in seam for
+            <strong style="color:var(--text-muted);">Kafka / Pulsar</strong> in production.<br><br>
+            The <strong style="color:var(--text-muted);">fusion engine</strong> temporally aligns
+            audio spikes, vision reads, and commentary within a 5s window, combining evidence
+            via weighted confidence: <em>w_vision=0.55, w_audio=0.25, w_commentary=0.20</em>
+            + score-delta bonus.<br><br>
+            Missing signals degrade gracefully: the pipeline continues at reduced confidence
+            with a health banner rather than failing.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+<script src="/static/tracking.js"></script>
+</body>
+</html>

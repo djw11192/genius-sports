@@ -1,0 +1,12 @@
+.env
+data/
+models/
+*.pt
+*.onnx
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+dist/
+.DS_Store
